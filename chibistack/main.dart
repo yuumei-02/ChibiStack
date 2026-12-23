@@ -4,6 +4,7 @@
 import "dart:io";
 
 import "lexer.dart";
+import "parser.dart";
 
 void help_page() {
    stdout.write(
@@ -14,6 +15,7 @@ void help_page() {
       "\n"
       "Options:\n"
       "   -o   Specify the output path of the compiled output.\n"
+      "   --token-dump   Tokenize the provided source file in the compile command and print the tokens.\n"
       "\n"
       "Commands:\n"
       "   compile <file>   Compile the source file located at the provided path.\n"
@@ -43,6 +45,7 @@ void main(List<String> args) {
 }
 
 bool compile(List<String> args) {
+   bool token_dump = false;
    String? output_path;
    String? path;
    
@@ -57,6 +60,10 @@ bool compile(List<String> args) {
             }
 
             output_path = args[i];
+         }
+
+         case "--token-dump": {
+            token_dump = true;
          }
 
          default: {
@@ -81,22 +88,30 @@ bool compile(List<String> args) {
       return true;
    }
 
-   Lexer? lexer = Lexer.parse_from_file_path(path);
-   if (lexer == null) return true;
+   if (token_dump) {
+      Lexer? lexer = Lexer.parse_from_file_path(path);
+      if (lexer == null) return true;
 
-   Token? token = lexer.next();
-   while (token != null) {
-      stdout.write("${lexer.path}:${token.y}:${token.x}: info: ${token.kind}");
-      if (token.string_literal != null) {
-         stdout.writeln(" (\"${token.string_literal}\")");
-      } else if (token.int_literal != null) {
-         stdout.writeln(" (${token.int_literal})");
-      } else {
-         stdout.write("\n");
+      Token? token = lexer.next();
+      while (token != null) {
+         stdout.write("${lexer.path}:${token.y}:${token.x}: info: ${token.kind}");
+         if (token.string_literal != null) {
+            stdout.writeln(" (\"${token.string_literal}\")");
+         } else if (token.int_literal != null) {
+            stdout.writeln(" (${token.int_literal})");
+         } else {
+            stdout.write("\n");
+         }
+
+         token = lexer.next();
       }
-      
-      token = lexer.next();
+      return true;
    }
+
+   Ast? ast = Ast.parse_from_file_path(path);
+   if (ast == null) return true;
+
+   ast.dump();
    
    return false;
 }

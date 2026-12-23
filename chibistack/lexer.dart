@@ -4,16 +4,17 @@
 import "dart:io";
 
 import "utils.dart";
+import "parser.dart";
+import "reporter.dart" as reporter;
 
 enum TokenKind {
-   // Misc
-   Eof,
-
    // Operators
    Plus,
    Minus,
-   Star,
-   Slash,
+   IMul,
+   UMul,
+   IDiv,
+   UDiv,
 
    // Literals
    IntLiteral,
@@ -30,11 +31,12 @@ enum TokenKind {
    @override
    String toString() {
       switch (this) {
-         case Eof:        return "Eof";
          case Plus:       return "Plus";
          case Minus:      return "Minus";
-         case Star:       return "Star";
-         case Slash:      return "Slash";
+         case IMul:       return "IMul";
+         case UMul:       return "UMul";
+         case IDiv:       return "IDiv";
+         case UDiv:       return "UDiv";
          case IntLiteral: return "IntLiteral";
          case Identifier: return "Identifier";
          case Print:      return "Print";
@@ -156,12 +158,11 @@ class Lexer {
                switch (current) {
                   case '+': tokens.add(Token(.Plus,  saved_x, saved_y));
                   case '-': tokens.add(Token(.Minus, saved_x, saved_y));
-                  case '*': tokens.add(Token(.Star,  saved_x, saved_y));
 
                   case '/': {
                      switch (iterator.peek()) {
                         case '/': mode = .Comment;
-                        default:  tokens.add(Token(.Slash, saved_x, saved_y));
+                        default: break;
                      }
                   }
                   
@@ -196,6 +197,10 @@ class Lexer {
 
                   String literal = tmp_string_literal.toString();
                   switch (literal) {
+                     case "imul":  tokens.add(Token(.IMul,       saved_x, saved_y));
+                     case "umul":  tokens.add(Token(.UMul,       saved_x, saved_y));
+                     case "idiv":  tokens.add(Token(.IDiv,       saved_x, saved_y));
+                     case "udiv":  tokens.add(Token(.UDiv,       saved_x, saved_y));
                      case "print": tokens.add(Token(.Print,      saved_x, saved_y));
                      case "proc":  tokens.add(Token(.Proc,       saved_x, saved_y));
                      case "begin": tokens.add(Token(.Begin,      saved_x, saved_y));
@@ -218,7 +223,6 @@ class Lexer {
          }
       }
 
-      tokens.add(Token(.Eof, iterator.x, iterator.y));
       return Lexer._(path, tokens);
    }
 
@@ -229,6 +233,21 @@ class Lexer {
       } else {
          return null;
       }
+   }
+
+   Token? next_and_expect(Lexer lexer, ParsingState state, List<TokenKind> expected) {
+      Token? token = next();
+      if (token == null) return null;
+
+      for (TokenKind expect in expected) {
+         if (token.kind == expect) {
+            return token;
+         }
+      }
+
+      state.enter_panic();
+      reporter.unexpected_token(lexer, token, expected);
+      return null;
    }
 }
 
