@@ -1,6 +1,4 @@
 build
-vmake
-*.asm
-*.o
-output
+*.lock
+.dart_tool
 

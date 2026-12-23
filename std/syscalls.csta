@@ -1,8 +1,0 @@
-// Copyright (c) 2026 Yuumei-02.
-// See the LICENSE file for more information.
-
-proc write begin
-   "Placeholder" 1 1 syscall3
-   drop
-end
-
